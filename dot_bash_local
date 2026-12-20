@@ -1,60 +1,80 @@
-# improve history, ignore meaningless command
-export HISTIGNORE="&:ls:cd:[bf]g:exit:?:??:??:rm*"
-export HISTSIZE=100000
-export HISTFILESIZE=200000
-# avoid duplicates..
-export HISTCONTROL=ignoredups:erasedups
-export PROMPT_COMMAND="history -a;$PROMPT_COMMAND"
-
-# More shopt # Autocorrect fudged paths in cd calls shopt -s cdspell
-# Update the hash table properly
-shopt -s checkhash
-# Update columns and rows if window size changes
-shopt -s checkwinsize
-# Put multi-line commands onto one line of history
-# shopt -s cmdhist
-# Include dotfiles in pattern matching
-shopt -s dotglob
-# Enable advanced pattern matching
-shopt -s extglob
-# Append rather than overwrite Bash history
-shopt -s histappend
-# Don't use Bash's builtin host completion
-# shopt -u hostcomplete
-# Ignore me if I try to complete an empty line
-shopt -s no_empty_cmd_completion
-# Use programmable completion, if available
-shopt -s progcomp
-
-export EDITOR=vim
-
-# 256 for terminal
-export TERM=xterm-256color
-
-# source inputrc
-export INPUTRC=~/.inputrc
-
-[ -f ~/.fzf.bash ] && source ~/.fzf.bash
-export FZF_DEFAULT_COMMAND='fd --strip-cwd-prefix --no-ignore'
-export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-
-[ -f ~/.cargo/env ] && source ~/.cargo/env
-[ -f ~/.bash_functions ] && source ~/.bash_functions
-
-# autojump
-if [ -f /usr/share/autojump/autojump.sh ]; then
-  source /usr/share/autojump/autojump.sh
-else
-  [[ -s /etc/profile.d/autojump.bash ]] && . /etc/profile.d/autojump.bash
+# Homebrew is usually absent from PATH in a fresh Bash session.
+if command -v brew >/dev/null 2>&1; then
+  eval "$(brew shellenv bash)"
+elif [[ "$OSTYPE" == darwin* && -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv bash)"
+elif [[ "$OSTYPE" == darwin* && -x /usr/local/bin/brew ]]; then
+  eval "$(/usr/local/bin/brew shellenv bash)"
+elif [[ "$OSTYPE" == linux* && -x /home/linuxbrew/.linuxbrew/bin/brew ]]; then
+  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv bash)"
 fi
 
-# starship
-export STARSHIP_CONFIG=~/.config/starship.toml
-eval "$(starship init bash)"
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
+[[ -r "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"
 
-eval "$(zoxide init bash)"
+# Keep history across concurrent shells.
+HISTIGNORE='&:ls:cd:[bf]g:exit:?:??:rm*'
+HISTSIZE=100000
+HISTFILESIZE=200000
+HISTCONTROL=ignoredups:erasedups
+if [[ " ${PROMPT_COMMAND[*]:-} " != *' history -a '* ]]; then
+  if [[ $(declare -p PROMPT_COMMAND 2>/dev/null) == 'declare -a '* ]]; then
+    PROMPT_COMMAND=('history -a' "${PROMPT_COMMAND[@]}")
+  else
+    PROMPT_COMMAND="history -a${PROMPT_COMMAND:+$'\n'$PROMPT_COMMAND}"
+  fi
+fi
 
-if [ -f ~/.local/share/blesh/ble.sh ]; then
-  source ~/.local/share/blesh/ble.sh
-  ble-face auto_complete='fg=242,bg=235'
+shopt -s checkhash checkwinsize dotglob extglob histappend no_empty_cmd_completion progcomp
+
+if [[ -z ${EDITOR:-} ]]; then
+  if command -v vim >/dev/null 2>&1; then
+    export EDITOR=vim
+  elif command -v nvim >/dev/null 2>&1; then
+    export EDITOR=nvim
+  fi
+fi
+
+export INPUTRC="$HOME/.inputrc"
+
+if [[ -z ${FZF_DEFAULT_COMMAND:-} ]]; then
+  if command -v fd >/dev/null 2>&1; then
+    export FZF_DEFAULT_COMMAND='fd --strip-cwd-prefix --no-ignore'
+  elif command -v fdfind >/dev/null 2>&1; then
+    export FZF_DEFAULT_COMMAND='fdfind --strip-cwd-prefix --no-ignore'
+  fi
+fi
+if [[ -n ${FZF_DEFAULT_COMMAND:-} && -z ${FZF_CTRL_T_COMMAND:-} ]]; then
+  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+fi
+if command -v fzf >/dev/null 2>&1; then
+  if fzf_bash_init=$(fzf --bash 2>/dev/null); then
+    eval "$fzf_bash_init"
+  elif [[ -r "$HOME/.fzf.bash" ]]; then
+    source "$HOME/.fzf.bash"
+  fi
+  unset fzf_bash_init
+fi
+
+[[ -r "$HOME/.bash_functions" ]] && source "$HOME/.bash_functions"
+
+if [[ -r /usr/share/autojump/autojump.sh ]]; then
+  source /usr/share/autojump/autojump.sh
+elif [[ -r /etc/profile.d/autojump.bash ]]; then
+  source /etc/profile.d/autojump.bash
+fi
+
+if command -v starship >/dev/null 2>&1; then
+  export STARSHIP_CONFIG="$HOME/.config/starship.toml"
+  eval "$(starship init bash)"
+fi
+if command -v zoxide >/dev/null 2>&1; then
+  eval "$(zoxide init bash)"
+fi
+
+if [[ -r "$HOME/.local/share/blesh/ble.sh" ]]; then
+  source "$HOME/.local/share/blesh/ble.sh" && ble-face auto_complete='fg=242,bg=235'
 fi

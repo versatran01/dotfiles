@@ -38,26 +38,37 @@ setopt hist_verify
 bindkey '^p' history-search-backward
 bindkey '^n' history-search-forward
 
-# fzf preview — Debian/Ubuntu ship `bat` as `batcat`, so pick whichever exists.
-if command -v bat >/dev/null; then
-  BAT_BIN=bat
-elif command -v batcat >/dev/null; then
-  BAT_BIN=batcat
+# fzf previews use plain text when optional tools are missing.
+if (( ${+commands[bat]} )); then
+  _fzf_file_preview='bat -n --color=always --line-range :500 -- {}'
+elif (( ${+commands[batcat]} )); then
+  _fzf_file_preview='batcat -n --color=always --line-range :500 -- {}'
 else
-  BAT_BIN=cat
+  _fzf_file_preview='head -n 500 -- {}'
 fi
-export FZF_CTRL_T_OPTS="--preview '$BAT_BIN -n --color=always --line-range :500 {}'"
-export FZF_ALT_C_OPTS="--preview 'eza --tree --color=always {} | head -200'"
+if (( ${+commands[eza]} )); then
+  _fzf_dir_preview='eza --tree --color=always -- {} | head -200'
+else
+  _fzf_dir_preview='ls -la -- {} | head -200'
+fi
+export FZF_CTRL_T_OPTS="--preview '$_fzf_file_preview'"
+export FZF_ALT_C_OPTS="--preview '$_fzf_dir_preview'"
 
 _fzf_comprun() {
   local command=$1
   shift
 
   case "$command" in
-  cd) fzf --preview 'eza --tree --color=always {} | head -200' "$@" ;;
+  cd) fzf --preview "$_fzf_dir_preview" "$@" ;;
   export | unset) fzf --preview "eval 'echo $'{}" "$@" ;;
-  ssh) fzf --preview 'dig {}' "$@" ;;
-  *) fzf --preview "$BAT_BIN -n --color=always --line-range :500 {}" "$@" ;;
+  ssh)
+    if (( ${+commands[dig]} )); then
+      fzf --preview 'dig {}' "$@"
+    else
+      fzf "$@"
+    fi
+    ;;
+  *) fzf --preview "$_fzf_file_preview" "$@" ;;
   esac
 }
 

@@ -64,7 +64,7 @@ EOF
           return 1
         fi
 
-        target_directory="${target_directory%/}"
+        target_directory="${target_directory:a}"
         ;;
       *)
         break
@@ -72,7 +72,7 @@ EOF
     esac
   done
 
-  local pwd="$PWD"
+  local pwd="$PWD" setup_failed=0
   while (( $# > 0 )); do
     if [[ ! -f "$1" ]]; then
       echo "extract: '$1' is not a valid file" >&2
@@ -100,9 +100,21 @@ EOF
       extract_dir="${extract_dir}-${rnd}"
     fi
 
-    # Create an extraction directory based on the file name
-    command mkdir -p "$extract_dir"
-    builtin cd -q "$extract_dir"
+    # Require a newly created directory before extracting anything.
+    extract_dir="${extract_dir:a}"
+    if ! command mkdir -- "$extract_dir"; then
+      print -ru2 -- "extract: cannot create directory '$extract_dir'"
+      setup_failed=1
+      shift
+      continue
+    fi
+    if ! builtin cd -q -- "$extract_dir"; then
+      print -ru2 -- "extract: cannot enter directory '$extract_dir'"
+      command rmdir -- "$extract_dir"
+      setup_failed=1
+      shift
+      continue
+    fi
     echo "extract: extracting to $extract_dir" >&2
 
     case "${file:l}" in
@@ -216,7 +228,7 @@ EOF
     shift
 
     # Go back to original working directory
-    builtin cd -q "$pwd"
+    builtin cd -q -- "$pwd" || return 1
 
     # If content of extract dir is a single directory, move its contents up
     # Glob flags:
@@ -248,6 +260,9 @@ EOF
       command rmdir "$extract_dir"
     fi
   done
+  local last_status=$?
+  (( setup_failed )) && return 1
+  return $last_status
 }
 
 # System clipboard integration
