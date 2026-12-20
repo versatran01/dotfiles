@@ -1,0 +1,4 @@
+# Initialize completion after interactive plugins have updated fpath.
+skip_global_compinit=1
+
+[[ -r "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"
