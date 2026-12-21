@@ -33,6 +33,8 @@ fi
 (( ${+commands[fzf]} )) && eval "$(fzf --zsh)"
 [[ -r "$HOME/.fzf-git.sh/fzf-git.sh" ]] && source "$HOME/.fzf-git.sh/fzf-git.sh"
 
+[[ -r "$HOME/.zsh_machine" ]] && source "$HOME/.zsh_machine"
+
 if (( ${+functions[zinit]} )); then
   if (( ${+commands[fzf]} )); then
     zstyle ':completion:*' menu no
