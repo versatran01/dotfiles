@@ -53,11 +53,10 @@
 font-size = 11
 font-family = "Iosevka Nerd Font"
 
-window-padding-x = 0
-window-padding-y = 0
-# Gives a clean liquid glass effect (Note: completely restart Ghostty for opacity changes to apply)
-background-opacity = 0.99
-background-blur-radius = 20
+theme = Catppuccin Mocha
+
+window-padding-x = 6
+window-padding-y = 4
 window-height = 36
 window-width = 150
 
@@ -69,4 +68,3 @@ copy-on-select = clipboard
 clipboard-read = ask
 clipboard-write = allow
 clipboard-trim-trailing-spaces = true
-confirm-close-surface = false
