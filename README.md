@@ -26,9 +26,28 @@ Shell and application settings managed by chezmoi. The [Brewfile](dot_config/bre
 
 ## Add the desktop tools you use
 
-- **Ghostty and xclip.** Install Ghostty using the [package instructions for your system](https://ghostty.org/docs/install/binary). The current Zellij config uses `xclip` for the clipboard on X11. On Wayland, macOS, or SSH, choose the [clipboard method for that environment](https://zellij.dev/documentation/faq.html?highlight=copy).
+- **Ghostty and xclip.** Install Ghostty using the [package instructions for your system](https://ghostty.org/docs/install/binary). Zellij defaults to `xclip` for the clipboard on X11.
 - **Zed.** Install it from [Zed’s installer](https://zed.dev/download) and add the [Catppuccin Icons extension](https://zed.dev/extensions/catppuccin-icons) if you want the configured icon theme.
 - **Font.** Install Iosevka Nerd Font for the Ghostty and Zed configs and for the prompt and terminal UI glyphs. [Nerd Fonts downloads](https://www.nerdfonts.com/font-downloads)
+
+## Set machine-specific options
+
+- `~/.zsh_machine` is the place for host-specific Zsh settings, such as local PATH entries or aliases.
+- `~/.bash_functions` holds optional local Bash functions.
+- To enable the optional [fzf-git.sh](https://github.com/junegunn/fzf-git.sh) bindings, clone that repository into `~/.fzf-git.sh`. Zsh loads the script from that location when present.
+
+For Zellij, use `chezmoi edit-config` to set a clipboard command in your local chezmoi config. For example, in TOML, add the key under your existing `[data]` table or create the table if needed.
+
+```toml
+[data]
+zellijClipboardCommand = "wl-copy"
+```
+
+Use `wl-copy` on Wayland, `pbcopy` on macOS, or an empty string to use Zellij's default OSC 52 clipboard integration where your terminal supports it. Review and apply the rendered Zellij config with `chezmoi diff ~/.config/zellij/config.kdl` and `chezmoi apply ~/.config/zellij/config.kdl`. [Zellij clipboard help](https://zellij.dev/documentation/faq.html?highlight=copy)
+
+## Update Zsh plugins
+
+In an interactive Zsh session, run `zinit self-update` to update Zinit and `zinit update --all` to update the plugins. Open a fresh Zsh session and repeat the checks below. Fresh installs follow upstream revisions.
 
 ## Verify the setup
 
